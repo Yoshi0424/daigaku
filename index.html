@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>大学選択QA集｜高校3年生のための受験ガイド</title>
+  <style>
+    :root {
+      --primary: #1a56a0;
+      --accent: #e85d04;
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --tag-bg: #dbeafe;
+      --tag-text: #1e40af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 2rem 1.5rem 1.5rem;
+      text-align: center;
+    }
+    header h1 { font-size: 1.6rem; font-weight: 700; margin-bottom: .4rem; }
+    header p { font-size: .95rem; opacity: .85; }
+
+    .controls {
+      max-width: 820px;
+      margin: 1.5rem auto .5rem;
+      padding: 0 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: .6rem;
+      align-items: center;
+    }
+    .controls input {
+      flex: 1 1 200px;
+      padding: .55rem .9rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: .95rem;
+      outline: none;
+    }
+    .controls input:focus { border-color: var(--primary); }
+    .filter-btns { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .filter-btns button {
+      padding: .4rem .85rem;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: #fff;
+      font-size: .85rem;
+      cursor: pointer;
+      color: var(--muted);
+      transition: .15s;
+    }
+    .filter-btns button.active,
+    .filter-btns button:hover {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .result-count {
+      max-width: 820px;
+      margin: .4rem auto .2rem;
+      padding: 0 1rem;
+      font-size: .85rem;
+      color: var(--muted);
+    }
+
+    main {
+      max-width: 820px;
+      margin: 0 auto 3rem;
+      padding: 0 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: .9rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: box-shadow .15s;
+    }
+    .card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      gap: .8rem;
+      padding: 1rem 1.2rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .q-icon {
+      flex-shrink: 0;
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: .9rem;
+    }
+    .q-text { flex: 1; font-weight: 600; font-size: .97rem; }
+    .chevron {
+      flex-shrink: 0;
+      color: var(--muted);
+      font-size: 1rem;
+      transition: transform .2s;
+      margin-top: 4px;
+    }
+    .card.open .chevron { transform: rotate(180deg); }
+
+    .card-body {
+      display: none;
+      padding: .2rem 1.2rem 1.2rem 3.6rem;
+      font-size: .93rem;
+      color: #334155;
+      border-top: 1px solid var(--border);
+    }
+    .card.open .card-body { display: block; }
+    .card-body p { margin-bottom: .6rem; }
+    .card-body p:last-child { margin-bottom: 0; }
+    .card-body ul { padding-left: 1.2rem; margin: .4rem 0 .6rem; }
+    .card-body li { margin-bottom: .3rem; }
+
+    .tag {
+      display: inline-block;
+      font-size: .75rem;
+      background: var(--tag-bg);
+      color: var(--tag-text);
+      border-radius: 4px;
+      padding: .1rem .45rem;
+      margin-bottom: .5rem;
+    }
+
+    .no-result {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--muted);
+      font-size: .95rem;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-size: .8rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>大学選択QA集</h1>
+  <p>偏差値60前後の大学を目指す高校3年生のための受験・進路ガイド</p>
+</header>
+
+<div class="controls">
+  <input type="text" id="search" placeholder="キーワードで検索（例：学部、奨学金、就職）" oninput="render()" />
+  <div class="filter-btns" id="filters"></div>
+</div>
+<div class="result-count" id="count"></div>
+
+<main id="list"></main>
+
+<footer>※ 本QA集は一般的な情報提供を目的としています。最新情報は各大学の公式サイトでご確認ください。</footer>
+
+<script>
+const QA = [
+  // ── 大学・学部選び ──
+  {
+    cat: "大学・学部選び",
+    q: "偏差値60前後の大学ってどんな大学がありますか？",
+    a: `国公立では <strong>横浜国立大学・千葉大学・埼玉大学・金沢大学・岡山大学・広島大学・熊本大学</strong> などが代表的です。<br>
+私立では <strong>中央大学・法政大学・関西大学・関西学院大学・立命館大学・青山学院大学・学習院大学</strong> などが該当します。<br>
+学部によって偏差値は変わるため、志望学部での確認が大切です。`
+  },
+  {
+    cat: "大学・学部選び",
+    q: "国公立と私立、どちらを選ぶべきですか？",
+    a: `大きな違いは <strong>費用・科目数・立地</strong> の3点です。<ul>
+<li>国公立：年間授業料約54万円、共通テスト＋二次試験（多科目）、地方に多い</li>
+<li>私立：年間授業料100〜150万円超、科目を絞って受験可能、都市部に多い</li>
+</ul>
+「費用を抑えたい＆多科目が得意」なら国公立、「得意科目を活かしたい＆都市で学びたい」なら私立が有利です。家庭の経済状況も含めて早めに家族と話しておきましょう。`
+  },
+  {
+    cat: "大学・学部選び",
+    q: "やりたいことが決まっていないのですが、学部はどう選べばいいですか？",
+    a: `まず「苦手ではない科目」「気になるニュースや話題」「将来就きたくない職業」から消去法で絞るのが現実的です。<br>
+また <strong>文学・社会学・教育学部</strong> など「つぶしが利く」文系学部や、<strong>情報・理工学部</strong> は就職先が広いため、迷っているなら選択肢に入れやすいです。<br>
+オープンキャンパスで実際の講義を聴くのが最も効果的な方法です。`
+  },
+  {
+    cat: "大学・学部選び",
+    q: "理系と文系で悩んでいます。途中で変えられますか？",
+    a: `高校での変更は学校のルールによりますが、大学受験では <strong>文転（理系→文系）は比較的しやすく、理転（文系→理系）は難しい</strong> です。<br>
+理系は数Ⅲ・理科2科目が必要なことが多いため、文系に進んだ場合に後から取り戻すのが困難です。「理系科目が苦でない」なら理系を選んでおくと選択肢が広がります。`
+  },
+  {
+    cat: "大学・学部選び",
+    q: "地元の大学と都市部の大学、どちらがいいですか？",
+    a: `どちらにも明確なメリットがあります。<ul>
+<li><strong>地元大学</strong>：生活費を大幅に抑えられる（仕送り不要）、地元企業への就職に強い</li>
+<li><strong>都市部大学</strong>：企業・インターン・文化へのアクセスが豊富、OB・OGネットワークが広い</li>
+</ul>
+奨学金なしで4年間の総額を比較すると、自宅通学と都市部一人暮らしでは<strong>300〜500万円の差</strong>が出ることもあります。経済面も含めて判断してください。`
+  },
+
+  // ── 受験戦略 ──
+  {
+    cat: "受験戦略",
+    q: "共通テストで何割取れれば偏差値60の国公立を狙えますか？",
+    a: `一般的に <strong>75〜80%</strong> が目安です。学部・大学によって異なりますが、センター（共通テスト）利用の比率が高い大学は75%超が安全圏とされます。<br>
+自分の志望校の「共通テストボーダー得点率」は各予備校の発表データで確認しましょう（河合塾・駿台・ベネッセなどが毎年公表しています）。`
+  },
+  {
+    cat: "受験戦略",
+    q: "模試の偏差値が目標より5低いです。まだ間に合いますか？",
+    a: `高3の4〜7月時点での模試結果はあくまで途中経過です。<strong>夏以降の伸びが合否を決める</strong>と言っても過言ではありません。<br>
+ただし闇雲に頑張るだけでなく、<ul>
+<li>苦手単元を具体的に特定する</li>
+<li>1日の学習計画を逆算して立てる</li>
+<li>過去問を早めに解いて出題傾向を把握する</li>
+</ul>
+という戦略的な勉強が不可欠です。秋以降の模試で+3〜4上げた例は多くあります。`
+  },
+  {
+    cat: "受験戦略",
+    q: "推薦・総合型選抜と一般入試、どちらが有利ですか？",
+    a: `「有利・不利」より <strong>自分の強みに合う方を選ぶ</strong> のが正解です。<ul>
+<li><strong>総合型（旧AO）・学校推薦型</strong>：内申点・活動実績・志望理由書・面接が重要。試験だけが苦手な人向け</li>
+<li><strong>一般入試</strong>：当日の学力が全て。勉強で得点を上げるのが得意な人向け</li>
+</ul>
+両方準備するのが最もリスク分散になりますが、対策が分散するため、どちらを主軸にするか早めに決めておきましょう。`
+  },
+  {
+    cat: "受験戦略",
+    q: "滑り止め校はどう選べばいいですか？",
+    a: `滑り止め選びには3つの基準があります。<ul>
+<li><strong>確実に合格できる</strong>：現在の偏差値から-5以上の大学を1校</li>
+<li><strong>進学できる</strong>：入学金・学費・通学が現実的な大学</li>
+<li><strong>後悔しない</strong>：「ここに通ってもいい」と思える大学</li>
+</ul>
+「名前だけで選ぶ」滑り止めは危険です。進学する可能性があることを念頭に、オープンキャンパスや口コミも調べておきましょう。`
+  },
+  {
+    cat: "受験戦略",
+    q: "浪人は避けるべきですか？",
+    a: `一概に避けるべきとは言えません。浪人して志望校に入った人は毎年多くいます。<br>
+ただし判断のポイントは「<strong>なぜ今年ダメだったか原因が明確か</strong>」です。勉強量・方法が明確に改善できるなら浪人は有効。なんとなく頑張ればいい、では成果が出にくいです。<br>
+また <strong>宅浪より予備校利用</strong> の方が管理・モチベーションの面で成功率が高い傾向にあります。`
+  },
+
+  // ── 費用・奨学金 ──
+  {
+    cat: "費用・奨学金",
+    q: "大学4年間でかかるお金はどのくらいですか？",
+    a: `目安は以下の通りです（一人暮らしの場合）。<ul>
+<li><strong>国公立＋一人暮らし</strong>：約800〜1,000万円（授業料約216万＋生活費）</li>
+<li><strong>私立文系＋一人暮らし</strong>：約1,100〜1,400万円</li>
+<li><strong>私立理系＋一人暮らし</strong>：約1,300〜1,600万円</li>
+</ul>
+自宅通学なら生活費分（約500万円前後）が削減できます。奨学金・給付型支援を早めにチェックしてください。`
+  },
+  {
+    cat: "費用・奨学金",
+    q: "日本学生支援機構（JASSO）の奨学金はどう使えばいいですか？",
+    a: `JASSOには大きく2種類あります。<ul>
+<li><strong>給付型（返済不要）</strong>：住民税非課税世帯など所得条件あり。採用されれば授業料減免と合わせて実質無償も可能</li>
+<li><strong>貸与型第一種（無利子）</strong>：成績・家計基準あり。月額2〜6万円</li>
+<li><strong>貸与型第二種（有利子）</strong>：審査が比較的緩め。月額2〜12万円</li>
+</ul>
+貸与型は「将来の自分への借金」です。借りすぎず、返済シミュレーションを必ず確認しましょう。`
+  },
+  {
+    cat: "費用・奨学金",
+    q: "授業料が無料になる制度はありますか？",
+    a: `2020年度から始まった<strong>高等教育の修学支援新制度</strong>があります。世帯年収の目安は以下の通りです。<ul>
+<li>年収約270万円以下：授業料ほぼ全額免除＋給付奨学金</li>
+<li>年収約300〜380万円：2/3〜1/3程度の支援</li>
+</ul>
+対象は国公立・私立ともに認定校が対象。進学予定の大学が対象か確認が必要です。また大学独自の授業料免除・特待生制度もある大学が多いです。`
+  },
+  {
+    cat: "費用・奨学金",
+    q: "アルバイトは大学生活にどのくらい影響しますか？",
+    a: `週15〜20時間以内を目安にするのが一般的な推奨です。それ以上になると<strong>単位・GPA・就活準備に影響</strong>が出てくるケースがあります。<br>
+逆にアルバイトで業界経験・コミュニケーション力が身につくのも事実。カフェ・塾講師・ホテルなど、将来のキャリアと関係するバイトを選ぶと就活の話題にもなります。`
+  },
+
+  // ── 就職・キャリア ──
+  {
+    cat: "就職・キャリア",
+    q: "偏差値60前後の大学でも大手企業に就職できますか？",
+    a: `できます。偏差値60前後の大学から <strong>三菱・トヨタ・NTT・総合商社・メガバンク</strong> 等に就職した例は毎年あります。<br>
+ただし「大学名フィルター」が存在する企業もゼロではないため、<ul>
+<li>GPA（成績）を高く保つ</li>
+<li>インターンシップに積極参加する</li>
+<li>ゼミ・研究・部活での実績を作る</li>
+</ul>
+といった在学中の行動が大学名以上に評価されます。`
+  },
+  {
+    cat: "就職・キャリア",
+    q: "就職が強い学部はどこですか？",
+    a: `就職率・年収・安定性の面で一般的に強いとされる学部は以下です。<ul>
+<li><strong>情報・情報工学系</strong>：IT需要の高まりで引き続き求人旺盛</li>
+<li><strong>経済・経営・商学部</strong>：業界を問わず応募しやすい</li>
+<li><strong>理工・機械・電気系</strong>：製造・インフラ系で安定需要</li>
+<li><strong>看護・医療技術系</strong>：資格職で安定性が高い</li>
+</ul>
+ただし「強い学部に入ったから安心」ではなく、大学4年間で何をするかが最終的には重要です。`
+  },
+  {
+    cat: "就職・キャリア",
+    q: "大学院への進学は必要ですか？",
+    a: `理系は大学院進学が一般的（特に研究職・開発職は修士以上が多い）。文系は学部卒での就職が主流です。<br>
+大学院進学のメリット：高度な専門性、研究職・技術職への道が広がる、一部企業では院卒の方が初任給が高い。<br>
+デメリット：2年間の学費・機会費用、就活の時期がずれる。<br>
+迷うなら <strong>3年時に指導教員に相談</strong> し、研究室の就職実績を見てから決めましょう。`
+  },
+  {
+    cat: "就職・キャリア",
+    q: "資格は大学入学前に取っておくべきですか？",
+    a: `受験勉強が最優先ですが、以下は大学入学後でも十分間に合います。<ul>
+<li>TOEIC・英検：大学1〜2年で集中して取得</li>
+<li>日商簿記・FP：経済・商学部なら1〜2年次に取得しやすい</li>
+<li>ITパスポート・基本情報：情報系でなくても就活でアピール可能</li>
+</ul>
+高校生のうちは「受験に集中する」のが最もコスパが高い資格対策です。`
+  },
+
+  // ── 大学生活 ──
+  {
+    cat: "大学生活",
+    q: "一人暮らしは不安です。何を準備すればいいですか？",
+    a: `最低限必要な初期費用の目安は<strong>30〜50万円</strong>（敷金礼金・家電・生活用品）です。<br>
+入学前に準備すること：<ul>
+<li>大学の生協・学生相談室で物件を紹介してもらう（安心・割安なことが多い）</li>
+<li>洗濯機・冷蔵庫・電子レンジは生協セットが割安</li>
+<li>住民票移転・国民健康保険の手続きを早めに</li>
+</ul>
+自炊はすぐにできなくて当然。大学の食堂を上手に使いましょう。`
+  },
+  {
+    cat: "大学生活",
+    q: "サークル・部活には入るべきですか？",
+    a: `就活での「ガクチカ（学生時代に力を入れたこと）」としても有効ですし、友人関係・メンタル安定のためにも入ることを強くおすすめします。<br>
+選ぶポイント：<ul>
+<li>活動頻度が勉強・バイトと両立できるか</li>
+<li>先輩・雰囲気が自分に合うか（新歓で複数回参加してから決める）</li>
+<li>インカレ（他大学と合同）は交友関係が広がりやすい</li>
+</ul>
+入らなかった場合、後から入るハードルが高くなることが多いです。`
+  },
+  {
+    cat: "大学生活",
+    q: "大学の授業についていけるか不安です。",
+    a: `偏差値60前後の大学では、高校の基礎をしっかり身につけていれば1年次は対応できる授業が多いです。<br>
+ついていけなくなるパターンと対策：<ul>
+<li>出席・課題を怠る → 最初から習慣をつける</li>
+<li>わからないまま放置する → 早めに教授のオフィスアワーや友人に聞く</li>
+<li>シラバスを読まない → 学期初めに全授業のシラバスを確認する</li>
+</ul>
+留年のリスクは意外と単位の取り方を誤解したことによるものが多いです。1年次のうちに単位の仕組みを理解しましょう。`
+  },
+  {
+    cat: "大学生活",
+    q: "留学は大学生のうちにしておくべきですか？",
+    a: `機会があればぜひ検討してください。特に <strong>交換留学（授業料不要・奨学金あり）</strong> は経済的にも挑戦しやすい制度です。<br>
+留学のメリット：語学力向上、異文化理解、就活での差別化。<br>
+タイミングは <strong>2〜3年次</strong> が一般的（就活に影響しにくい）。<br>
+ただし留学が目的化しないよう「留学中に何を学ぶか」を明確にしておくことが重要です。`
+  },
+
+  // ── 受験メンタル ──
+  {
+    cat: "受験メンタル",
+    q: "受験のプレッシャーで勉強に集中できません。",
+    a: `受験期のメンタル不調は非常に多くの受験生が経験します。いくつか有効な方法を挙げます。<ul>
+<li><strong>目標を「合格」から「今日やること」に細分化</strong>する（コントロールできることに集中）</li>
+<li>睡眠を削らない（睡眠不足は記憶定着と判断力を著しく低下させる）</li>
+<li>週に1回は完全休息日を設ける</li>
+<li>不安を紙に書き出すと頭が整理される</li>
+</ul>
+どうしても辛い場合は先生・親・スクールカウンセラーに話すことを恐れないでください。`
+  },
+  {
+    cat: "受験メンタル",
+    q: "友人が自分より良い大学を目指していて焦ります。",
+    a: `焦りは自然な感情ですが、<strong>他人との比較は勉強の効率を下げる</strong>ことが研究でも示されています。<br>
+大切なのは「昨日の自分より今日の自分が少しでも前進しているか」です。<br>
+また偏差値の高い大学=幸せな人生ではありません。自分がやりたいことを学べる環境かどうか、卒業後のビジョンと合っているかを軸に選びましょう。友人の目標はその人の人生のための選択です。`
+  },
+  {
+    cat: "受験メンタル",
+    q: "第一志望に落ちたとき、どう立ち直ればいいですか？",
+    a: `まず「落ちた事実」と「自分の価値」は全く別物だと知ってください。入試は人生の一局面に過ぎません。<br>
+立ち直りのステップ：<ul>
+<li>数日間は思い切り落ち込んでいい</li>
+<li>次の選択肢（進学先・浪人）を冷静に検討する</li>
+<li>進学先でも「その大学で自分が何をするか」にフォーカスを移す</li>
+</ul>
+実際に第一志望以外の大学に進んで充実した4年間を過ごした人は圧倒的に多いです。大学は「入った後」が全てです。`
+  },
+];
+
+const cats = ["すべて", ...new Set(QA.map(q => q.cat))];
+let activecat = "すべて";
+
+function render() {
+  const kw = document.getElementById("search").value.trim().toLowerCase();
+  const filtered = QA.filter(item => {
+    const matchCat = activecat === "すべて" || item.cat === activecat;
+    const matchKw = !kw || item.q.toLowerCase().includes(kw) || item.a.toLowerCase().includes(kw);
+    return matchCat && matchKw;
+  });
+
+  const list = document.getElementById("list");
+  const count = document.getElementById("count");
+  count.textContent = `${filtered.length} 件表示`;
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="no-result">該当するQAが見つかりませんでした。<br>キーワードを変えてみてください。</div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map((item, i) => `
+    <div class="card" id="card${i}">
+      <div class="card-header" onclick="toggle('card${i}')">
+        <div class="q-icon">Q</div>
+        <div class="q-text">${item.q}</div>
+        <div class="chevron">▼</div>
+      </div>
+      <div class="card-body">
+        <span class="tag">${item.cat}</span>
+        <p>${item.a}</p>
+      </div>
+    </div>
+  `).join("");
+}
+
+function toggle(id) {
+  document.getElementById(id).classList.toggle("open");
+}
+
+function buildFilters() {
+  const wrap = document.getElementById("filters");
+  wrap.innerHTML = cats.map(c => `
+    <button class="${c === activecat ? 'active' : ''}" onclick="setcat('${c}')">${c}</button>
+  `).join("");
+}
+
+function setcat(c) {
+  activecat = c;
+  buildFilters();
+  render();
+}
+
+buildFilters();
+render();
+</script>
+</body>
+</html>
